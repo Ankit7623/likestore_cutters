@@ -279,7 +279,7 @@ export function SettingsManagerClient({
             </Badge>
           </p>
           <p className="mt-1 text-[11px] text-[#6B7280]">
-            Cloudinary cloud upload or validated local asset persistence.
+            Cloudinary is required for production uploads; local storage is development-only.
           </p>
         </div>
       </div>

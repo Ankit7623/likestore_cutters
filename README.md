@@ -31,10 +31,12 @@ npm install
 
 # 2. Copy environment template and configure secrets
 cp .env.example .env
+# For local SQLite development, change DATABASE_URL to "file:./dev.db".
+# Keep the PostgreSQL URL when intentionally using a PostgreSQL database.
 
-# 3. Generate Prisma client, apply migrations, and seed industrial catalog
-npx prisma generate
-npx prisma migrate deploy
+# 3. Generate Prisma Client, apply local SQLite migrations, and seed catalog
+npm run db:generate
+npm run db:migrate
 npx prisma db seed
 
 # 4. Provision or rotate an Administrator account securely via CLI
@@ -48,22 +50,30 @@ On Windows PowerShell, invoke `npm.cmd` / `npx.cmd` if script execution policies
 
 ---
 
-## Production Deployment Checklist
+## Netlify + PostgreSQL Deployment
 
-1. **PostgreSQL Migration**:
-   - Set `DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/likestore_cutters?sslmode=require"` in your production environment.
-   - Update `provider = "postgresql"` in `prisma/schema.prisma` if deploying fresh migrations against PostgreSQL, run `npx prisma migrate deploy`, and run `npm run admin:create` with `ADMIN_BOOTSTRAP_EMAIL` & `ADMIN_BOOTSTRAP_PASSWORD` to create your production admin.
-2. **Required Secrets**:
-   - Set a strong random `AUTH_SECRET` (`>= 32` characters; production startup rejects fallback secrets).
-   - Set `NEXT_PUBLIC_BASE_URL` to your canonical HTTPS domain (used for verification/reset links and origin checks).
-3. **Razorpay Live / Test Onboarding**:
-   - Configure `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`.
-   - Register `https://<your-domain>/api/webhooks/razorpay` in the Razorpay Dashboard for `payment.captured`, `payment.failed`, and `refund.processed` events.
-4. **Email & Cloud Storage**:
-   - Configure either `RESEND_API_KEY` or `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` + `EMAIL_FROM` for verification, reset, and order confirmation emails.
-   - Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` for persistent serverless product image and PDF datasheet uploads.
-5. **Quality Gates Before Deploying**:
-   - `npm run typecheck` (`tsc --noEmit`)
-   - `npm run lint`
-   - `npm run build`
-   - `npm run start`
+1. Connect the GitHub repository to Netlify and use `npm run build` as the build command. Netlify's Next.js integration handles the server-rendered app and API routes; do not configure a static export.
+2. Create a hosted PostgreSQL database and set `DATABASE_URL` in Netlify to its PostgreSQL connection string.
+3. Configure the required Netlify environment variables:
+   - `DATABASE_URL` — PostgreSQL connection string.
+   - `AUTH_SECRET` — cryptographically random secret of at least 32 characters.
+   - `STORE_STATE` — warehouse state used for GST calculation (for example, `Delhi`).
+   - `NEXT_PUBLIC_APP_NAME` — public storefront name.
+   - `NEXT_PUBLIC_BASE_URL` — canonical HTTPS storefront URL, such as `https://your-site.netlify.app`.
+4. Push the Prisma schema to the hosted database with `npm run db:push:pg` (equivalent to `npx prisma db push --schema=prisma/schema.prisma`). Run this from a trusted local environment with the production `DATABASE_URL` set; do not run it during every Netlify build.
+5. To seed the production catalog, set `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` securely in the environment before running `npm run db:seed`. Production seeding refuses to use the development default admin credentials.
+
+### Optional Netlify Environment Variables
+
+- **Persistent uploads:** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` are required for product image/PDF uploads. Netlify's function filesystem is ephemeral; local upload storage is development-only.
+- **Payments:** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`.
+- **Email:** Either `RESEND_API_KEY`, or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS`. Set `EMAIL_FROM` to control the sender.
+- **AI-assisted product extraction:** `GEMINI_API_KEY`.
+- **Admin bootstrap:** `ADMIN_BOOTSTRAP_NAME` and `ADMIN_BOOTSTRAP_PHONE` are optional; the email and password are needed when seeding production.
+
+`.env` files remain local-only and are ignored by Git. `.env.example` contains placeholders, not real secrets.
+
+### Other Deployment Notes
+
+- Register `https://<your-domain>/api/webhooks/razorpay` in Razorpay for `payment.captured`, `payment.failed`, and `refund.processed` events.
+- Run `npm run typecheck`, `npm run lint`, and `npm run build` before deployment.

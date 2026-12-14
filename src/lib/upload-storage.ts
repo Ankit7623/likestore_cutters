@@ -16,6 +16,15 @@ export interface SavedAssetResult {
   buffer: Buffer;
 }
 
+function requiresCloudStorage(): boolean {
+  return (
+    process.env.NODE_ENV === "production" ||
+    process.env.NETLIFY === "true" ||
+    process.env.VERCEL === "1" ||
+    process.env.VERCEL === "true"
+  );
+}
+
 export class UploadValidationError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -25,7 +34,7 @@ export class UploadValidationError extends Error {
 }
 
 export function getStorageProviderStatus(): {
-  provider: "cloudinary" | "local";
+  provider: "cloudinary" | "local" | "unconfigured";
   configuredCloud: boolean;
 } {
   const configuredCloud = Boolean(
@@ -34,7 +43,11 @@ export function getStorageProviderStatus(): {
       process.env.CLOUDINARY_API_SECRET?.trim()
   );
   return {
-    provider: configuredCloud ? "cloudinary" : "local",
+    provider: configuredCloud
+      ? "cloudinary"
+      : requiresCloudStorage()
+        ? "unconfigured"
+        : "local",
     configuredCloud,
   };
 }
@@ -145,7 +158,7 @@ async function uploadToCloudinary(
 }
 
 /**
- * Validates extension, file size, and magic bytes, then stores via Cloudinary (when configured) or local disk.
+ * Validates extension, file size, and magic bytes, then stores via Cloudinary or local development disk.
  */
 export async function saveUploadedAsset(file: File): Promise<SavedAssetResult> {
   const ext = resolveExtension(file);
@@ -200,10 +213,10 @@ export async function saveUploadedAsset(file: File): Promise<SavedAssetResult> {
     };
   }
 
-  if (process.env.VERCEL === "1" || process.env.VERCEL === "true") {
+  if (requiresCloudStorage()) {
     throw new UploadValidationError(
       503,
-      "Cloud storage (Cloudinary) must be configured in Vercel production to upload images or PDFs. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET."
+      "Persistent Cloudinary storage is required in production. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET."
     );
   }
 
@@ -236,7 +249,7 @@ export async function saveUploadedAsset(file: File): Promise<SavedAssetResult> {
 }
 
 /**
- * Saves a raster PNG extracted from an uploaded PDF via Cloudinary (when configured) or /public/images/tools/.
+ * Saves a raster PNG extracted from an uploaded PDF via Cloudinary or local development disk.
  */
 export async function saveExtractedPng(
   pngBytes: Uint8Array,
@@ -257,10 +270,10 @@ export async function saveExtractedPng(
     );
   }
 
-  if (process.env.VERCEL === "1" || process.env.VERCEL === "true") {
+  if (requiresCloudStorage()) {
     throw new UploadValidationError(
       503,
-      "Cloud storage (Cloudinary) is required to persist extracted PDF images on Vercel."
+      "Persistent Cloudinary storage is required in production to save extracted PDF images."
     );
   }
 

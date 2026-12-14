@@ -3,8 +3,12 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 
 const rootDir = process.cwd();
-const sqliteSchemaPath = path.join(rootDir, "prisma", "schema.prisma");
-const postgresSchemaPath = path.join(rootDir, "prisma", "schema.postgres.prisma");
+const postgresSchemaPath = path.join(rootDir, "prisma", "schema.prisma");
+const sqliteSchemaPath = path.join(
+  rootDir,
+  "prisma",
+  "schema.sqlite.prisma"
+);
 const generatedSchemaPath = path.join(
   rootDir,
   "node_modules",
@@ -43,50 +47,49 @@ function readDatabaseUrlFromEnvFile() {
   return "";
 }
 
-function buildPostgresSchema(sqliteSchema) {
-  const replaced = sqliteSchema.replace(
-    /(datasource\s+db\s*\{[\s\S]*?provider\s*=\s*")sqlite(")/,
-    "$1postgresql$2"
+function buildSqliteSchema(postgresSchema) {
+  const replaced = postgresSchema.replace(
+    /(datasource\s+db\s*\{[\s\S]*?provider\s*=\s*")postgresql(")/,
+    "$1sqlite$2"
   );
-  if (replaced === sqliteSchema) {
+  if (replaced === postgresSchema) {
     throw new Error(
-      'Unable to derive PostgreSQL schema from prisma/schema.prisma (expected provider = "sqlite").'
+      'Unable to derive SQLite schema from prisma/schema.prisma (expected provider = "postgresql").'
     );
   }
   return replaced;
 }
 
 function main() {
-  if (!fs.existsSync(sqliteSchemaPath)) {
-    throw new Error(`Missing Prisma schema at ${sqliteSchemaPath}`);
-  }
-
-  const sqliteSchema = fs.readFileSync(sqliteSchemaPath, "utf8");
-  const postgresSchema = buildPostgresSchema(sqliteSchema);
-
-  const existingPgSchema = fs.existsSync(postgresSchemaPath)
-    ? fs.readFileSync(postgresSchemaPath, "utf8")
-    : "";
-  if (existingPgSchema !== postgresSchema) {
-    fs.writeFileSync(postgresSchemaPath, postgresSchema, "utf8");
+  if (!fs.existsSync(postgresSchemaPath)) {
+    throw new Error(`Missing Prisma schema at ${postgresSchemaPath}`);
   }
 
   const args = new Set(process.argv.slice(2));
   const forcePostgres = args.has("--postgres");
   const forceSqlite = args.has("--sqlite");
   const forceGenerate = args.has("--force");
+  if (forcePostgres && forceSqlite) {
+    throw new Error("Choose either --postgres or --sqlite, not both.");
+  }
 
   const resolvedDatabaseUrl = (
     process.env.DATABASE_URL?.trim() || readDatabaseUrlFromEnvFile()
   ).toLowerCase();
-  const isPostgresUrl =
-    resolvedDatabaseUrl.startsWith("postgres://") ||
-    resolvedDatabaseUrl.startsWith("postgresql://");
-  const isVercel =
-    process.env.VERCEL === "1" || process.env.VERCEL === "true";
-
   const usePostgres =
-    !forceSqlite && (forcePostgres || isPostgresUrl || isVercel);
+    !forceSqlite &&
+    (forcePostgres || !resolvedDatabaseUrl.startsWith("file:"));
+  const postgresSchema = fs.readFileSync(postgresSchemaPath, "utf8");
+  const sqliteSchema = usePostgres ? "" : buildSqliteSchema(postgresSchema);
+  if (!usePostgres) {
+    fs.mkdirSync(path.dirname(sqliteSchemaPath), { recursive: true });
+    if (
+      !fs.existsSync(sqliteSchemaPath) ||
+      fs.readFileSync(sqliteSchemaPath, "utf8") !== sqliteSchema
+    ) {
+      fs.writeFileSync(sqliteSchemaPath, sqliteSchema, "utf8");
+    }
+  }
   const targetSchemaPath = usePostgres ? postgresSchemaPath : sqliteSchemaPath;
   const targetSchemaContent = usePostgres ? postgresSchema : sqliteSchema;
   const targetLabel = usePostgres ? "postgresql" : "sqlite";

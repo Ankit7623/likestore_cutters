@@ -842,15 +842,30 @@ const HERO_BANNERS = [
 async function main() {
   console.log("Seeding Likestore Cutters Industrial Tooling catalog...");
 
+  const configuredAdminEmail = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim();
+  const configuredAdminPassword = process.env.ADMIN_BOOTSTRAP_PASSWORD?.trim();
+  const isProductionDatabase =
+    process.env.NODE_ENV === "production" ||
+    /^postgres(?:ql)?:\/\//i.test(process.env.DATABASE_URL?.trim() ?? "");
+  if (
+    isProductionDatabase &&
+    (!configuredAdminEmail ||
+      !configuredAdminPassword ||
+      configuredAdminPassword.length < 12)
+  ) {
+    throw new Error(
+      "Set ADMIN_BOOTSTRAP_EMAIL and an ADMIN_BOOTSTRAP_PASSWORD of at least 12 characters before seeding a PostgreSQL/production database."
+    );
+  }
   // 0. Clean up legacy Jaibros/HMRPL user/order records safely if present
   const legacyAdmin = await prisma.user.findUnique({
     where: { email: "admin@jaibrosclone.com" },
   });
   const targetAdminEmail = (
-    process.env.ADMIN_BOOTSTRAP_EMAIL?.trim() || "admin@likestorecutters.in"
+    configuredAdminEmail || "admin@likestorecutters.in"
   ).toLowerCase();
   const targetAdminPassword =
-    process.env.ADMIN_BOOTSTRAP_PASSWORD?.trim() || "Admin@12345";
+    configuredAdminPassword || "Admin@12345";
   const adminPasswordHash = await bcrypt.hash(targetAdminPassword, 12);
 
   if (legacyAdmin) {

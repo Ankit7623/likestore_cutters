@@ -12,8 +12,8 @@
     "postinstall": "node scripts/prepare-prisma.mjs",
     "db:generate": "node scripts/prepare-prisma.mjs --force",
     "db:generate:pg": "node scripts/prepare-prisma.mjs --postgres --force",
-    "db:migrate": "prisma migrate dev",
-    "db:push:pg": "prisma db push --schema=prisma/schema.postgres.prisma",
+    "db:migrate": "node scripts/prepare-prisma.mjs --sqlite --force && prisma migrate dev --schema=prisma/schema.sqlite.prisma",
+    "db:push:pg": "prisma db push --schema=prisma/schema.prisma",
     "db:seed": "prisma db seed",
     "admin:create": "tsx scripts/create-admin.ts"
   },

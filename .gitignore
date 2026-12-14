@@ -26,6 +26,7 @@
 # local sqlite database
 /prisma/dev.db
 /prisma/*.db*
+/prisma/schema.sqlite.prisma
 
 # runtime uploads
 /public/uploads/*
@@ -43,6 +44,7 @@ yarn-error.log*
 
 # vercel
 .vercel
+.netlify
 
 # typescript
 *.tsbuildinfo
