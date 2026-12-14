@@ -1,0 +1,61 @@
+{
+  "name": "likestore-cutters-storefront",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/prepare-prisma.mjs",
+    "dev": "next dev",
+    "build": "node scripts/prepare-prisma.mjs && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "node scripts/prepare-prisma.mjs",
+    "db:generate": "node scripts/prepare-prisma.mjs --force",
+    "db:generate:pg": "node scripts/prepare-prisma.mjs --postgres --force",
+    "db:migrate": "prisma migrate dev",
+    "db:push:pg": "prisma db push --schema=prisma/schema.postgres.prisma",
+    "db:seed": "prisma db seed",
+    "admin:create": "tsx scripts/create-admin.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.8.2",
+    "@radix-ui/react-dialog": "^1.1.11",
+    "@radix-ui/react-dropdown-menu": "^2.1.12",
+    "@radix-ui/react-label": "^2.1.4",
+    "@radix-ui/react-select": "^2.2.2",
+    "@radix-ui/react-separator": "^1.1.4",
+    "@radix-ui/react-slot": "^1.2.0",
+    "@radix-ui/react-tabs": "^1.1.9",
+    "bcryptjs": "^3.0.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "jose": "^6.0.10",
+    "lucide-react": "^0.511.0",
+    "next": "16.5.0",
+    "nodemailer": "^10.6.6",
+    "razorpay": "^2.9.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "^3.2.0",
+    "unpdf": "^3.0.0",
+    "zod": "^3.24.4",
+    "zustand": "^5.0.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "prisma": "^6.8.2",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.19.4",
+    "typescript": "^5"
+  }
+}
