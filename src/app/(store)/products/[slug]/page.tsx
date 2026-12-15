@@ -9,6 +9,7 @@ import { ProductCard } from "@/components/store/product-card";
 import { DEFAULT_PRODUCT_IMAGE, safeJsonParse } from "@/lib/format";
 import { getProductBySlug, getRelatedProducts } from "@/lib/catalog";
 import { getShippingConfig } from "@/lib/store-settings";
+import { getStorefrontNavigation } from "@/lib/storefront-data";
 import { getBaseUrl } from "@/lib/url";
 import type { ProductDocument } from "@/types/catalog";
 
@@ -21,6 +22,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
+  if (!await getStorefrontNavigation()) {
+    return { title: "Sample Tool Catalog", robots: { index: false, follow: false } };
+  }
   const { slug } = await params;
   const product = await getProductBySlug(slug);
 
@@ -45,6 +49,7 @@ export async function generateMetadata({
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
+  if (!await getStorefrontNavigation()) return null;
   const { slug } = await params;
   const product = await getProductBySlug(slug);
 

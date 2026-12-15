@@ -63,6 +63,14 @@ On Windows PowerShell, invoke `npm.cmd` / `npx.cmd` if script execution policies
 4. Push the Prisma schema to the hosted database with `npm run db:push:pg` (equivalent to `npx prisma db push --schema=prisma/schema.prisma`). Run this from a trusted local environment with the production `DATABASE_URL` set; do not run it during every Netlify build.
 5. To seed the production catalog, set `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` securely in the environment before running `npm run db:seed`. Production seeding refuses to use the development default admin credentials.
 
+### Verify a Database Credential Change
+
+If the homepage and catalog search both return HTTP 500, check the Netlify function logs. A Prisma `P1000` error means PostgreSQL rejected the credentials. Use a valid connection string for the existing storefront database so catalog, customer, and order data stay intact. The variable must be available to Netlify Functions in the affected deploy context.
+
+A credential change needs a fresh deploy. On the new deploy, confirm that the homepage (`/`) and catalog search (`/api/search?q=BT40`) both return HTTP 200. Check that search returns known catalog products before taking the change live. Do not re-seed an existing store to fix an authentication error.
+
+If the database is unconfigured or unavailable, the storefront shows a labeled, read-only catalog with three sample tools instead of a server error. Catalog search marks sample responses with `sample: true`. No checkout, payment, or account activity is simulated. Once a deploy can read the existing database using `DATABASE_URL`, it displays the live storefront automatically.
+
 ### Optional Netlify Environment Variables
 
 - **Persistent uploads:** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` are required for product image/PDF uploads. Netlify's function filesystem is ephemeral; local upload storage is development-only.
