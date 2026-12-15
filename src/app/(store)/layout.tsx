@@ -1,20 +1,25 @@
+import { connection } from "next/server";
+import { SampleStorefront } from "@/components/store/sample-storefront";
 import { StoreHeader } from "@/components/store/store-header";
 import { TrustStrip } from "@/components/store/trust-strip";
 import { StoreFooter } from "@/components/store/store-footer";
 import { MobileBottomNav } from "@/components/store/mobile-bottom-nav";
 import { WhatsAppWidget } from "@/components/store/whatsapp-widget";
-import { getAllBrands, getMegaMenuCategories } from "@/lib/catalog";
 import { getSession } from "@/lib/auth";
 import { getShippingConfig, getSiteContentConfig } from "@/lib/store-settings";
+import { getStorefrontNavigation } from "@/lib/storefront-data";
 
 export default async function StoreLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [categories, brands, session, siteContent, shippingConfig] = await Promise.all([
-    getMegaMenuCategories(),
-    getAllBrands(),
+  await connection();
+  const navigation = await getStorefrontNavigation();
+  if (!navigation) return <SampleStorefront />;
+
+  const { categories, brands } = navigation;
+  const [session, siteContent, shippingConfig] = await Promise.all([
     getSession(),
     getSiteContentConfig(),
     getShippingConfig(),

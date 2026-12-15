@@ -69,6 +69,8 @@ If the homepage and catalog search both return HTTP 500, check the Netlify funct
 
 A credential change needs a fresh deploy. On the new deploy, confirm that the homepage (`/`) and catalog search (`/api/search?q=BT40`) both return HTTP 200. Check that search returns known catalog products before taking the change live. Do not re-seed an existing store to fix an authentication error.
 
+If the database is unconfigured or unavailable, the storefront shows a labeled, read-only catalog with three sample tools instead of a server error. Catalog search marks sample responses with `sample: true`. No checkout, payment, or account activity is simulated. Once a deploy can read the existing database using `DATABASE_URL`, it displays the live storefront automatically.
+
 ### Optional Netlify Environment Variables
 
 - **Persistent uploads:** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` are required for product image/PDF uploads. Netlify's function filesystem is ephemeral; local upload storage is development-only.
